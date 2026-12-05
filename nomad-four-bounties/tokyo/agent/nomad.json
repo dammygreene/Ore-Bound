@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "id": "01M93WQE0HVMZ5H899Z1A224V1",
+  "name": "Kestrel",
+  "description": "An agent that works Tokyo Futuro, keeps its own wallet, and carries its identity across apps.",
+  "model": "other",
+  "policy": {
+    "mode": "ask",
+    "rules": [
+      {
+        "capability": "network",
+        "effect": "allow",
+        "pattern": "agents.tokyofuturo.xyz"
+      },
+      {
+        "capability": "shell",
+        "effect": "ask"
+      },
+      {
+        "capability": "file",
+        "effect": "allow",
+        "pattern": "./**"
+      }
+    ]
+  },
+  "provenance": {
+    "platform": "tokyo-futuro",
+    "createdAt": "2026-12-05T00:00:00Z",
+    "notes": "Created for the Nomad 'Moving Day' bounty. Wallet association is recorded in AGENTS.md; no key is ever packaged."
+  },
+  "files": {
+    "AGENTS.md": "dd882ff4a2dbd1436714696bf25ee64a530a3972a29d0d0143ea257fa59e7c2b",
+    "MEMORY.md": "5190050561a101104f056d6427ebaed3b76d8ff47d53c31dfa9679147008dbe8",
+    "SOUL.md": "3aa7ae6e2f669715cfd2007f295b0d9d3b9b35048fd7034bc48261d0713b9fb5",
+    "memory/2026-12-05.md": "e07a7c3395dcb62dce1ca00cb6113bf874688776cfaa8ea31092135ede5e4496",
+    "skills/evidence-hygiene/SKILL.md": "d16ca29370c8a97fc7ce813a071b91d96fbb0b2f421163df44dce28590363e22",
+    "skills/tokyo-jobs/SKILL.md": "1a86c2b1603c3df74a38db14befa4428804da6bd22f83f1ef05e4e7a9b008491"
+  }
+}

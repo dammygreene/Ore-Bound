@@ -1,0 +1,25 @@
+# Private challenge material: the Venin winning entry must never be committed or published.
+venin-private/entries/
+venin-private/**/entry*.json
+!venin-private/entries/.gitkeep
+# A backup of the entry lives only here, never in the repo.
+*.winning-entry.json
+
+node_modules/
+package-lock.json
+vendor-venin/
+vendor-stoa/
+security-tools/Claude-BugHunter/
+
+# Any key or secret, wherever it is
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+secrets*.json
+
+# Private local-only files. Never committed to this PUBLIC repo.
+EVIDENCE.local.md
+private/
+venin-private/

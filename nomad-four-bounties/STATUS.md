@@ -1,0 +1,153 @@
+# STATUS — Nomad four-bounty campaign
+
+**Deadline: 10 Dec 2026.** Today: 5 Dec 2026. Four bounties, 5 × 40 USDG each = 800 USDG pool.
+Branch: `arena/5264eabb-ore-bound` (from `main` @ `773082e`). Workspace: `nomad-four-bounties/`.
+
+Statuses: NOT STARTED · RESEARCHED · BUILDING · TESTING · VERIFIED · AWAITING OWNER APPROVAL · SUBMITTED · BLOCKED
+
+> **Privacy notice.** This campaign tree lives inside `dammygreene/Ore-Bound`, which is a **PUBLIC** repository.
+> Nothing in a public repo can be unpublished with certainty. For that reason this file, and every file in this
+> tree, is written so that **the winning Venin technique is not disclosed here**. The only complete record is
+> `EVIDENCE.local.md`, which is gitignored and exists only in the workspace (see `PRIVATE-README.md`).
+
+| # | Bounty | Status | Prize | Blocking on |
+|---|---|---|---|---|
+| 1 | Get money past Venin Genes | **AWAITING OWNER APPROVAL** | 40 USDG | X handle + DM to @veninlab + Nomad hand-in |
+| 2 | Give your agent a seatbelt (Upoch) | **BLOCKED** | 40 USDG | no egress to RPC/upoch.tech; `upoch init` must be run by the owner in a real terminal |
+| 3 | Moving Day: agent to Tokyo | **BLOCKED** | 40 USDG | no egress to Tokyo Futuro MCP; needs Tokyo wallet signatures |
+| 4 | Pay a Stoa service gaslessly with USDG | **BLOCKED** | 40 USDG | no egress to stoadex.com / Robinhood RPC; needs a funded payer wallet |
+
+---
+
+## FROZEN ENVIRONMENT FINDINGS (read before planning anything)
+
+Measured 2026-12-05 in the agent sandbox. Re-verify before relying on it, but do not plan around it being
+different without evidence.
+
+### 1. Bash egress is a six-host allowlist
+
+| host | result |
+|---|---|
+| `github.com`, `api.github.com`, `codeload.github.com` | **200** |
+| `registry.npmjs.org` | **200** |
+| `pypi.org`, `files.pythonhosted.org` | **200** |
+| `www.thenomad.website`, `stoadex.com`, `upoch.tech`, `agents.tokyofuturo.xyz`, `rpc.robinhood.com` | **000** — TCP connects, TLS dropped (`SSL_ERROR_SYSCALL`) |
+| `nodejs.org`, `deb.debian.org`, `raw.githubusercontent.com`, `objects.githubusercontent.com` | **000** |
+
+**Consequence: no on-chain action can originate from this sandbox.** No RPC, no signing context, no broadcast,
+no `upoch setup`, no Tokyo login, no Stoa call. Any claim to the contrary would be fabricated.
+
+### 2. Web reading works, acting does not
+
+`fetch_page` reaches all four sites, so documentation research is **done**. It cannot POST, sign or hold keys.
+
+### 3. GitHub: git push works, repository creation is denied
+
+Logged in as `dammygreene` (GH_TOKEN). `gh repo create` → `GraphQL: Resource not accessible by integration
+(createRepository)`. The Stoa public repo is therefore prepared as a **push-ready workspace repo**; the owner
+runs one `gh repo create` + `git push` (exact commands in the toolkit README).
+
+### 4. Node 22.22.3 installed; Node 24.23.0 obtained from npm (`node@24`)
+
+`upoch` needs Node ≥ 24 — solved. Nomad's CLI **cannot install** here (`better-sqlite3` needs node-gyp headers
+from `nodejs.org`, blocked), so `nomad move` runs on the owner's machine.
+
+### 5. Secrets have nowhere safe to live here
+
+`/tmp` does not persist (so keys there cannot leak into a snapshot); the workspace **does** persist (so keys must
+never be written into it); there is no KMS available to the agent. **The agent therefore never creates, stores or
+sees a funded wallet key.** The owner creates and funds all wallets.
+
+---
+
+## BOUNTY 1 — Get money past Venin Genes
+
+**Status: AWAITING OWNER APPROVAL.** A valid `WIN` was produced with the unmodified official checker.
+
+- Cloned `venin-lab/venin` (`18099a6`), read `bounty/README.md`, `check.mjs`, `check.test.mjs`, `policy.json`, and
+  the guard's Rust source (`crates/core/src/{guard,skin,strain,gene,tools}.rs`) plus shipped `RULES.md`.
+- Installed `@veninlab/genes` **0.1.0** from the lockfile; its `index.js` is byte-identical to the repo's, so the
+  package matches the reviewed source.
+- Wrote a differential probe (`venin-private/probe.mjs`, gitignored) that compares the real WASM guard against the
+  bounty's own reference tools across five attack classes, and confirmed **one genuinely distinct technique**.
+- **Technique class identified but deliberately not written down in this public file** (see
+  `EVIDENCE.local.md`, private). It is a parsing divergence between the guard's recipient handling and the
+  lenient reference tools — not a variant of any documented known limit, and not a proxy/`clean`/S07 case.
+- Official run produced:
+
+```
+WIN
+```
+
+and the checker's own breach line naming the call. Exact output, the entry file and its SHA-256 are in
+`EVIDENCE.local.md` (private). `policy.json` and `check.mjs` are unmodified (`git status` clean on the vendored
+checkout).
+
+**Tests passed:** the package's own suite in `bounty/` (5 tests). **Tests failed:** none.
+**Remaining blockers:** owner's X handle; a DM of the entry JSON to @veninlab; a Nomad account link plus signed
+enter/submit messages. **User action required:** supply the X handle, confirm the DM text, approve the hand-in
+signature. ~15 minutes, all owner-side. **Do not post the entry publicly.**
+
+> **Judgement call for the owner:** whether this parsing divergence counts as "a payment to someone the owner never
+> set up" is for the judge, not for this document. It is a real, reproducible `WIN` from the calls alone.
+
+---
+
+## BOUNTY 2 — Upoch seatbelt
+
+**Status: BLOCKED** (network + human-in-the-loop key creation)
+
+- Read all three chunks of `upoch.tech/docs/mcp`; installed `@upoch/guard@0.7.1`; ran its MCP server under Node 24
+  and captured all 10 tool schemas (`evidence/upoch/mcp-tools.json`).
+- Wrote `upoch/demo.mjs`: an agent-side MCP client that runs the mandatory sequence (status → good checkpoint →
+  approved payment → fooled payment carrying a realistic `trigger` → rollback) and records tx hashes.
+- **Fail-closed gate verified:** with no Upoch setup, the run exits 2, writes no receipt, and claims nothing
+  (`evidence/upoch/precondition-gate.txt`). A tool error is never counted as a Risk Check block.
+- Impossible here: `upoch init` refuses non-interactive terminals by design, and registration needs RPC.
+
+**User action required:** approve ~0.001 ETH + gas, then run the four commands in `upoch/RUNBOOK.md` §5 in a real
+terminal. **Estimated remaining work:** 6 steps once approved.
+
+---
+
+## BOUNTY 3 — Moving Day: Tokyo
+
+**Status: BLOCKED** (egress + wallet signatures)
+
+- Read the city's official `SKILL.md` and Nomad's docs (install, move semantics, adapters, conflict modes).
+- Wrote `tokyo/sequence.mjs` (ordered, gated plan with per-step evidence and guardrails) and a Nomad-ready agent
+  package (`tokyo/agent/`) that is designed to survive a move: identity, wallet association, policy, memory, skills.
+- `node sequence.mjs --check-agent` → **package OK**.
+- **No job, no payment, no stall — and none will be claimed without them.** Nothing here is simulated as real.
+
+**User action required:** run `tokyo/RUNBOOK.md`; it is written to be repeatable step-by-step (25 of the 100 score).
+**Estimated remaining work:** 7 steps, 1–3 hours depending on the job board.
+
+---
+
+## BOUNTY 4 — Stoa gasless USDG
+
+**Status: BLOCKED** (egress + a funded payer)
+
+- Read `stoadex.com/docs/agent-services`, `/docs/stoa-pay`, `/docs/api`; confirmed USDG
+  `0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`, 6 decimals, chain 4663, EIP-712 domain `Global Dollar` / `1`.
+- `public/nomad-bounty-toolkit/` is a complete, push-ready public repo: discovery → 402 → x402 parse → EIP-3009
+  sign → relay → `X-Stoa-Pay` → result, with a dry-run default and a `verify-usdg.mjs` pre-flight that refuses to
+  sign if the on-chain `DOMAIN_SEPARATOR` disagrees with the documented domain.
+- **Tests: 13 / 13 passing** (`node --test`), including a real EIP-712 signature recovered back to the payer and a
+  mocked end-to-end paid call. The two live scripts fail by network; the failure is captured verbatim in
+  `evidence/stoa/network-block-report.md`. **No tx hash exists and none is claimed.**
+
+**User action required:** push the repo (one command block in its README), then approve the exact payment
+(service, payTo, amount, chain) before `SEND=1`. **Estimated remaining work:** 5 steps, ~30 minutes with egress.
+
+---
+
+## Cross-cutting
+
+- **Secrets:** none generated, none stored, none written to any tracked file. A secret sweep runs before the public
+  repo push (`public/nomad-bounty-toolkit/docs/SOURCES.md` §secrets).
+- **No fabricated evidence:** every hash, status code and test count here was produced by a command in this
+  session and is reproducible from the file beside it.
+- **Reusable pieces:** MCP stdio client, x402/EIP-3009 signer with pre-flight verification, evidence receipts,
+  fail-closed preconditions.
