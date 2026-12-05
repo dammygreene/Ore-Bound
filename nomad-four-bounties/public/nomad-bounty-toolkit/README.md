@@ -97,13 +97,13 @@ that was not observed.
 
 ## Nomad hand-in helper
 
-`scripts/nomad-signing.mjs` (copy: `nomad-signing.mjs` at the repo root) prints the **exact** strings your wallet must
+`scripts/nomad-signing.mjs` prints the **exact** strings your wallet must
 sign for a Nomad hand-in, and the request bodies to POST. It never signs and needs no key.
 
 ```sh
-node nomad-signing.mjs --bounty venin --text my-submission.md
-node nomad-signing.mjs --bounty upoch --text my-submission.md --txs 0x<blocked>,0x<rollback>
-node nomad-signing.mjs --bounty tokyo --text my-submission.md --txs 0x<payment>
+--- --bounty venin --text my-submission.md
+--- --bounty upoch --text my-submission.md --txs 0x<blocked>,0x<rollback>
+--- --bounty tokyo --text my-submission.md --txs 0x<payment>
 ```
 
 Bounty slugs: `venin`, `upoch`, `tokyo`, `stoa`. The two messages it builds are:
