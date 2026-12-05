@@ -95,6 +95,27 @@ grep -rInE "0x[0-9a-fA-F]{64}|PRIVATE KEY|mnemonic|seed phrase|api[_-]?key" --ex
 An honest report of each blocker, with the exact error, is in `docs/SOURCES.md`. No transaction hash is claimed
 that was not observed.
 
+## Nomad hand-in helper
+
+`scripts/nomad-signing.mjs` (copy: `nomad-signing.mjs` at the repo root) prints the **exact** strings your wallet must
+sign for a Nomad hand-in, and the request bodies to POST. It never signs and needs no key.
+
+```sh
+node nomad-signing.mjs --bounty venin --text my-submission.md
+node nomad-signing.mjs --bounty upoch --text my-submission.md --txs 0x<blocked>,0x<rollback>
+node nomad-signing.mjs --bounty tokyo --text my-submission.md --txs 0x<payment>
+```
+
+Bounty slugs: `venin`, `upoch`, `tokyo`, `stoa`. The two messages it builds are:
+
+```
+Nomad bounty <slug>: enter at <ms>
+Nomad bounty <slug>: submit <keccak-256 of text>[ with <h1>,<h2>] at <ms>
+```
+
+Sign with `personal_sign` using the wallet linked to your Nomad account; signatures expire after 10 minutes, so
+sign and POST immediately.
+
 ## License
 
 MIT.
