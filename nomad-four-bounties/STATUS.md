@@ -177,7 +177,7 @@ Every number claimed above was re-checked from scratch. Command → result:
 | 3 | Tokyo package | `node sequence.mjs --check-agent` | `agent package OK` · suite **7 / 7** |
 | 4 | Upoch gate | `node demo.mjs` with no setup | **exit 2**, no receipt, no claim · suite **3 / 3** |
 | 5 | Claude-BugHunter pin | `node cbh.mjs pin` | `c73e5b3…` = v2.1.0, tree clean |
-| 6 | secrets in tracked files | `grep -lE "PRIVATE KEY-----|ghp_…"` | **0 files** |
+| 6 | real key material in tracked files | `grep -lE "BEGIN .*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}"` (excluding the docs/tests that mention the pattern) | **0 files**; 0 bare 32-byte hex strings outside tx-hash examples |
 
 `node sequence.mjs --check-agent` now validates the package against **Nomad's real Universal Agent Format**
 (schemaVersion 1.0, ULID identity, `nomad.json` with a SHA-256 per file, `AGENTS.md`/`SOUL.md`/`MEMORY.md`,
