@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
-import { listServices, buyService, STOA_BASE } from "../src/stoa.mjs";
+import { listServices, buyService, explainNetworkError, STOA_BASE } from "../src/stoa.mjs";
 import { fromUnits } from "../src/config.mjs";
 
 function arg(name, fallback = undefined) {
@@ -114,7 +114,10 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(`\nfailed: ${e.message}`);
+  const hint = /fetch failed|network|ECONN|ENOTFOUND|EAI_AGAIN|TLS|SSL|timeout/i.test(String(e.message))
+    ? explainNetworkError(e, STOA_BASE)
+    : null;
+  console.error(`\nfailed: ${hint ?? e.message}`);
   if (process.env.DEBUG) console.error(e);
   process.exit(1);
 });

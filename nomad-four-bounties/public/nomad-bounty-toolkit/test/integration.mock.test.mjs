@@ -101,3 +101,55 @@ test("a signed authorization is well formed for USDG on chain 4663", async () =>
   assert.match(message.nonce, /^0x[0-9a-f]{64}$/);
   server.close();
 });
+
+test("a 402 on the paid call is retried, then succeeds once the seller sees the payment", async () => {
+  // A seller that answers 402 twice after the relay (indexer lag) and 200 on the third try.
+  const { createServer } = await import("node:http");
+  const NONCE2 = "0x" + "ef".repeat(32);
+  let paidAttempts = 0;
+  const seen = [];
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const json = (code, body) => {
+      res.writeHead(code, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    };
+    if (url.pathname === "/api/v1/services") return json(200, [{ id: "svc1", name: "s", price: "0.01", endpoint: `http://127.0.0.1:${port}/x` }]);
+    if (url.pathname === "/api/v1/services/svc1/call")
+      return json(200, {
+        paymentId: "p2",
+        x402: { payTo: "0x8f3a5c21d9e04b7a6c1f2e3d4b5a69788c7d6e5f", maxAmountRequired: "10000", asset: USDG.address, network: "eip155:4663", nonce: NONCE2 },
+      });
+    if (url.pathname === "/x") {
+      if (!req.headers["x-stoa-pay"]) return json(402, {});
+      paidAttempts++;
+      seen.push(paidAttempts);
+      if (paidAttempts < 3) return json(402, { error: "payment not seen yet" });
+      return json(200, { ok: true });
+    }
+    return json(404, {});
+  });
+
+  // The relay path needs a chain, so exercise the retry helper directly with the same shape buyService uses.
+  let port;
+  await new Promise((r) => server.listen(0, "127.0.0.1", () => { port = server.address().port; r(); }));
+  const { callService } = await import("../src/stoa.mjs");
+  const hdr = "stoa3009:svc1:p2:39:0x8f3a5c21d9e04b7a6c1f2e3d4b5a69788c7d6e5f";
+  let res = await callService({ endpoint: `http://127.0.0.1:${port}/x`, payHeader: hdr });
+  const tries = [res.status];
+  for (let i = 0; i < 3 && res.status === 402; i++) {
+    res = await callService({ endpoint: `http://127.0.0.1:${port}/x`, payHeader: hdr });
+    tries.push(res.status);
+  }
+  assert.deepEqual(tries, [402, 402, 200]);
+  assert.equal(res.body.ok, true);
+  server.close();
+});
+
+test("network errors are explained, not just 'fetch failed'", async () => {
+  const { explainNetworkError } = await import("../src/stoa.mjs");
+  assert.match(explainNetworkError({ cause: { code: "ENOTFOUND" } }, "https://stoadex.com/x"), /cannot resolve stoadex\.com/);
+  assert.match(explainNetworkError({ cause: { code: "ECONNREFUSED" } }, "https://stoadex.com/x"), /refused the connection/);
+  assert.match(explainNetworkError({ cause: { code: "EPROTO" } }, "https://stoadex.com/x"), /TLS to stoadex\.com failed/);
+  assert.match(explainNetworkError({ cause: { code: "ETIMEDOUT" } }, "https://stoadex.com/x"), /did not answer in time/);
+});

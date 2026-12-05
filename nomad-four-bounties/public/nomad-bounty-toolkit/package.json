@@ -8,6 +8,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test",
+    "preflight": "node scripts/preflight.mjs",
     "list": "node scripts/pay-stoa-service.mjs --list",
     "stoa": "node scripts/pay-stoa-service.mjs"
   },

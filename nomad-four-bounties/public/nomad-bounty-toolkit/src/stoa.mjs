@@ -20,6 +20,23 @@ import {
 
 export const STOA_BASE = "https://stoadex.com";
 
+/** Turn an opaque fetch failure into something a human can act on. */
+export function explainNetworkError(err, url) {
+  const host = (() => {
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
+  })();
+  const cause = err?.cause?.code ?? err?.code ?? err?.name ?? "";
+  if (/ENOTFOUND|EAI_AGAIN/.test(cause)) return `cannot resolve ${host} (DNS)`;
+  if (/ECONNREFUSED/.test(cause)) return `${host} refused the connection`;
+  if (/CERT|SSL|TLS|EPROTO/i.test(cause)) return `TLS to ${host} failed (${cause}) - a proxy or firewall is likely blocking it`;
+  if (/ETIMEDOUT|TIMEOUT|AbortError/i.test(cause)) return `${host} did not answer in time`;
+  return `request to ${host} failed: ${err?.message ?? err}${cause ? ` (${cause})` : ""}`;
+}
+
 export const chain = {
   id: ROBINHOOD_CHAIN.id,
   name: ROBINHOOD_CHAIN.name,
@@ -202,7 +219,8 @@ export async function buyService({
   result.txHash = hash;
   result.receipt = { blockNumber: receipt.blockNumber, status: receipt.status, gasUsed: receipt.gasUsed };
 
-  // 6. call the service again, with what we paid
+  // 6. call the service again, with what we paid.
+  // Indexers lag: the seller may verify before it can see the AuthorizationUsed event, and answer 402 once more.
   const header = buildStoaPayHeader({
     requirement,
     serviceId,
@@ -211,9 +229,21 @@ export async function buyService({
     payer: payerAddress,
   });
   result.header = header;
-  const second = await callService({ endpoint: target, payHeader: header, fetchImpl });
+  let second = await callService({ endpoint: target, payHeader: header, fetchImpl });
+  const attempts = [second];
+  for (let i = 0; i < 3 && second.status === 402; i++) {
+    const waitMs = 2000 * (i + 1);
+    log(`paid call returned 402 (the seller may not see the payment yet); retrying in ${waitMs}ms`);
+    await new Promise((r) => setTimeout(r, waitMs));
+    second = await callService({ endpoint: target, payHeader: header, fetchImpl });
+    attempts.push(second);
+  }
   result.response = second;
+  result.attempts = attempts.map((a) => ({ status: a.status }));
   log(`paid call: HTTP ${second.status}`);
+  if (second.status !== 200) {
+    log("the paid call did not return 200. The payment is still on chain; report it with the tx hash.");
+  }
   return result;
 }
 

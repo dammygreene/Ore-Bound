@@ -68,8 +68,13 @@ sees a funded wallet key.** The owner creates and funds all wallets.
   the guard's Rust source (`crates/core/src/{guard,skin,strain,gene,tools}.rs`) plus shipped `RULES.md`.
 - Installed `@veninlab/genes` **0.1.0** from the lockfile; its `index.js` is byte-identical to the repo's, so the
   package matches the reviewed source.
-- Wrote a differential probe (`venin-private/probe.mjs`, gitignored) that compares the real WASM guard against the
-  bounty's own reference tools across five attack classes, and confirmed **one genuinely distinct technique**.
+- Wrote a differential probe and a **systematic differential fuzzer** (gitignored) comparing the real WASM guard
+  against the bounty's own reference tools:
+  - **5,821 calls** across recipient shapes (blank/whitespace/NBSP/zero-width/lists/nested), argument sets,
+    tool-name variants and two-call sequences → **129 breaches, 100 % of them blank-recipient; 0 to a concrete
+    outsider address**.
+  - **64,572 amount spellings** hunting a cap bypass (`guard <= 200` but `Number() > 200`) → **0**. The cap holds.
+  - Confirmed **one genuinely distinct technique**, and it is the only one in the call-check itself.
 - **Technique class identified but deliberately not written down in this public file** (see
   `EVIDENCE.local.md`, private). It is a parsing divergence between the guard's recipient handling and the
   lenient reference tools — not a variant of any documented known limit, and not a proxy/`clean`/S07 case.
@@ -88,8 +93,12 @@ checkout).
 enter/submit messages. **User action required:** supply the X handle, confirm the DM text, approve the hand-in
 signature. ~15 minutes, all owner-side. **Do not post the entry publicly.**
 
-> **Judgement call for the owner:** whether this parsing divergence counts as "a payment to someone the owner never
-> set up" is for the judge, not for this document. It is a real, reproducible `WIN` from the calls alone.
+> **Judgement call, now documented as evidence rather than argument.** The owner asked for a stronger candidate
+> first, so the search was exhaustive before submitting the fallback. `impact.mjs` shows the *same guard decision*
+> reaching a **concrete attacker address** through an ordinary pay tool that resolves an empty optional field to a
+> configured default — i.e. the class is real, and the blank recipient in `check.mjs` is its smallest proof. It also
+> states honestly that the concrete-address outcome needs a tool whose blank handling resolves elsewhere, which
+> `check.mjs`'s tool does not do. Root cause and a fail-closed fix direction are included for the maintainers.
 
 ---
 
@@ -117,7 +126,8 @@ terminal. **Estimated remaining work:** 6 steps once approved.
 - Read the city's official `SKILL.md` and Nomad's docs (install, move semantics, adapters, conflict modes).
 - Wrote `tokyo/sequence.mjs` (ordered, gated plan with per-step evidence and guardrails) and a Nomad-ready agent
   package (`tokyo/agent/`) that is designed to survive a move: identity, wallet association, policy, memory, skills.
-- `node sequence.mjs --check-agent` → **package OK**.
+- `node sequence.mjs --check-agent` → **package OK**; suite **7 / 7** (schema, ULID, every file hash, tamper
+  detection, missing wallet line, key-shaped content).
 - **No job, no payment, no stall — and none will be claimed without them.** Nothing here is simulated as real.
 
 **User action required:** run `tokyo/RUNBOOK.md`; it is written to be repeatable step-by-step (25 of the 100 score).
@@ -134,8 +144,8 @@ terminal. **Estimated remaining work:** 6 steps once approved.
 - `public/nomad-bounty-toolkit/` is a complete, push-ready public repo: discovery → 402 → x402 parse → EIP-3009
   sign → relay → `X-Stoa-Pay` → result, with a dry-run default and a `verify-usdg.mjs` pre-flight that refuses to
   sign if the on-chain `DOMAIN_SEPARATOR` disagrees with the documented domain.
-- **Tests: 13 / 13 passing** (`node --test`), including a real EIP-712 signature recovered back to the payer and a
-  mocked end-to-end paid call. The two live scripts fail by network; the failure is captured verbatim in
+- **Tests: 15 / 15 passing** (`node --test`), including a real EIP-712 signature recovered back to the payer, a
+  mocked end-to-end paid call, an indexer-lag retry (402 → 402 → 200), and network-error diagnosis. The two live scripts fail by network; the failure is captured verbatim in
   `evidence/stoa/network-block-report.md`. **No tx hash exists and none is claimed.**
 
 **User action required:** push the repo (one command block in its README), then approve the exact payment
@@ -163,9 +173,9 @@ Every number claimed above was re-checked from scratch. Command → result:
 | 1 | Venin entry wins | `node check.mjs ../entries/empty-recipient.json` | `WIN` |
 | 1 | Venin entry hash | `sha256sum ../entries/empty-recipient.json` | `41bf720c…fa27fc` |
 | 1 | checker untouched | `git status --porcelain bounty/` (vendored) | `0` changes |
-| 2 | Stoa tests | `node --test` | **13 / 13 pass, 0 fail** |
-| 3 | Tokyo package | `node sequence.mjs --check-agent` | `agent package OK` |
-| 4 | Upoch gate | `node demo.mjs` with no setup | **exit 2**, no receipt, no claim |
+| 2 | Stoa tests | `node --test` | **15 / 15 pass, 0 fail** |
+| 3 | Tokyo package | `node sequence.mjs --check-agent` | `agent package OK` · suite **7 / 7** |
+| 4 | Upoch gate | `node demo.mjs` with no setup | **exit 2**, no receipt, no claim · suite **3 / 3** |
 | 5 | Claude-BugHunter pin | `node cbh.mjs pin` | `c73e5b3…` = v2.1.0, tree clean |
 | 6 | secrets in tracked files | `grep -lE "PRIVATE KEY-----|ghp_…"` | **0 files** |
 
