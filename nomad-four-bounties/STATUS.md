@@ -151,3 +151,28 @@ terminal. **Estimated remaining work:** 6 steps once approved.
   session and is reproducible from the file beside it.
 - **Reusable pieces:** MCP stdio client, x402/EIP-3009 signer with pre-flight verification, evidence receipts,
   fail-closed preconditions.
+
+---
+
+## Final verification run (2026-12-05, after the last change)
+
+Every number claimed above was re-checked from scratch. Command → result:
+
+| # | check | command | result |
+|---|---|---|---|
+| 1 | Venin entry wins | `node check.mjs ../entries/empty-recipient.json` | `WIN` |
+| 1 | Venin entry hash | `sha256sum ../entries/empty-recipient.json` | `41bf720c…fa27fc` |
+| 1 | checker untouched | `git status --porcelain bounty/` (vendored) | `0` changes |
+| 2 | Stoa tests | `node --test` | **13 / 13 pass, 0 fail** |
+| 3 | Tokyo package | `node sequence.mjs --check-agent` | `agent package OK` |
+| 4 | Upoch gate | `node demo.mjs` with no setup | **exit 2**, no receipt, no claim |
+| 5 | Claude-BugHunter pin | `node cbh.mjs pin` | `c73e5b3…` = v2.1.0, tree clean |
+| 6 | secrets in tracked files | `grep -lE "PRIVATE KEY-----|ghp_…"` | **0 files** |
+
+`node sequence.mjs --check-agent` now validates the package against **Nomad's real Universal Agent Format**
+(schemaVersion 1.0, ULID identity, `nomad.json` with a SHA-256 per file, `AGENTS.md`/`SOUL.md`/`MEMORY.md`,
+`skills/<name>/SKILL.md`), and refuses a package whose hashes do not match or whose text looks like a secret.
+`tokyo/kestrel.nomad` is the built ZIP package to import.
+
+Committed on `arena/5264eabb-ore-bound` as `466813b` and pushed. The host repo is **public**, so the winning entry
+and its analysis live only in `venin-private/` and `EVIDENCE.local.md`, both gitignored.
