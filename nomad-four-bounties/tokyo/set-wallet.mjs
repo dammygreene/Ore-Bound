@@ -126,8 +126,10 @@ if (!text.includes(ZERO)) {
   process.exit(1);
 }
 
+// Replace the zero placeholder, then remove the whole italic note that followed it -- including the
+// emphasis markers *, otherwise "*_(replace ...)_*" leaves a dangling "**" behind.
 text = text.replace(ZERO, checksummed);
-text = text.replace(/\(replace[^)]*\)/gi, "");
+text = text.replace(/[ \t]*\*?\*?\s*\(replace[^)]*\)\s*\*?\*?/gi, "");
 writeFileSync(agentsPath, text.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n"));
 
 refreshManifest(agentDir);

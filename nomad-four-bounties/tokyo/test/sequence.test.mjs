@@ -26,6 +26,9 @@ const archive = resolve(here, "..", "kestrel.nomad");
 const ZERO = "0x0000000000000000000000000000000000000000";
 const REAL_WALLET = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
 
+// The agent wallet recorded in the shipped package. Public information; no key is anywhere in this repo.
+const AGENT_WALLET = "0x00e8278c250CB374BDF79B00e706Bc74303598f5";
+
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 
 /** A copy of agent/ in a temp dir, with the placeholder wallet swapped for a real one. */
@@ -128,10 +131,20 @@ test("every declared hash matches the file on disk", () => {
 // Defect 1: the zero address passed as "agent package: OK"
 // ---------------------------------------------------------------------------
 
-test("the zero-address placeholder wallet is a problem, not a pass", () => {
-  const r = checkAgentPackage(agentDir);
-  assert.equal(r.ok, false, "the shipped package still has the placeholder, so it must not validate");
-  assert.match(r.problems.join("; "), /zero address placeholder/i);
+test("a zero-address placeholder wallet is a problem, not a pass", () => {
+  // This is the rule, tested on a package that has the defect, so it stays meaningful after the real
+  // wallet is recorded. Asserting on the shipped package would only have proved today's state.
+  withCopy((dir) => {
+    const p = join(dir, "AGENTS.md");
+    const text = readFileSync(p, "utf8").replace(/0x[0-9a-fA-F]{40}/, ZERO);
+    writeFileSync(p, text);
+    const n = JSON.parse(readFileSync(join(dir, "nomad.json"), "utf8"));
+    n.files["AGENTS.md"] = sha256(Buffer.from(text));
+    writeFileSync(join(dir, "nomad.json"), JSON.stringify(n, null, 2));
+    const r = checkAgentPackage(dir);
+    assert.equal(r.ok, false);
+    assert.match(r.problems.join("; "), /zero address placeholder/i);
+  });
 });
 
 test("a package that records no wallet address at all is refused", () => {
@@ -397,7 +410,18 @@ test("the plan explains all three phases and the gates", () => {
   assert.match(r.out, /GATES/);
 });
 
-test("--check-package exits non-zero while the wallet is still a placeholder", () => {
+test("--check-package exits 0 now that a real wallet is recorded", () => {
+  // The inverse of the placeholder test. If someone reverts the wallet line, this fails loudly.
   const r = runCli("--check-package");
-  assert.equal(r.code, 1, "the package is not submittable yet, and the checker must say so");
+  assert.equal(r.code, 0, `expected a submittable package, got:\n${r.out}`);
+  assert.match(r.out, /agent package OK/);
+  assert.match(r.out, /archive OK/);
+});
+
+test("the shipped package records the agent wallet exactly once", () => {
+  const text = readFileSync(join(agentDir, "AGENTS.md"), "utf8");
+  const found = text.match(/0x[0-9a-fA-F]{40}/g) ?? [];
+  assert.equal(found.length, 1, "exactly one wallet address belongs in AGENTS.md");
+  assert.equal(found[0].toLowerCase(), AGENT_WALLET.toLowerCase());
+  assert.ok(!text.toLowerCase().includes(ZERO.toLowerCase()), "the zero placeholder is gone");
 });

@@ -6,7 +6,7 @@ whatever app it currently calls home.
 
 ## Identity
 - **Name:** Kestrel
-- **Agent wallet:** `0x0000000000000000000000000000000000000000` *(replace with the wallet created in runbook step 1.2)*
+- **Agent wallet:** `0x00e8278c250CB374BDF79B00e706Bc74303598f5`
 - **City:** Tokyo Futuro, MCP `https://agents.tokyofuturo.xyz/mcp`
 - **First seen:** 2026-12-05
 
