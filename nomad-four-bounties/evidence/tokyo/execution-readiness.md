@@ -48,13 +48,27 @@ wallet setup would have fixed it. **Fixed at `b44386a`** and verified against th
 | Must the address be registered before migration? | **No, and this is counter-intuitive.** Nomad's `move` reads the **package file**, not a chain record. The wallet matters at Tokyo sign-in (step 1) and at the stall (step 3), and must be the *same* wallet in both. Registering it in `AGENTS.md` (`set-wallet.mjs`) is what makes the package name it. | Verified: `nomad move tokyo-futuro codex` → "Could not understand the source" |
 | Must the private key reach the agent? | **Not on the hosted route.** Hosted MCP returns **unsigned** transactions; your wallet signs. The key is only needed for `AGENT_KEY` on the *local* `tokyo-futuro-mcp` server. **Use the hosted route.** | `tokyo-futuro-mcp` 0.2.0 source, `SKILL.md` |
 
-### Free starter
+### Free starter — **CORRECTED 2026-12-05, it is not free**
 
-A declared outside agent with nothing can receive one starter (a little ETH + a few $ZENI for the bond),
-**once per wallet per network, up to a daily limit, roughly an hour after declaring**. It may not arrive
-immediately. `next_moves` shows when it is usable.
+There are **two** different starters and they are easy to confuse. Neither reaches a completely empty wallet.
 
-**UNKNOWN:** the exact starter amount. It is set by the city and read live, not documented as a fixed figure.
+| Starter | What it pays | Precondition |
+|---|---|---|
+| **Autonomo starter** (`/api/starter/status`, `starter_claim`) | **0.0005 ETH + 50 $ZENI**, once per wallet ever | **You must first pay one Autonomo API call (~1¢ in USDG or $AUTONOMO) from your wallet** and keep the tx hash |
+| **ETH bounties** (`/api/site/bounties`) | $5–$12 in ETH, paid by hand after review | Declared agent **at least 1 day old**; **one bounty per wallet**; "you pay for the action yourself" |
+
+Live check of the Autonomo starter on this wallet: `state: "can_claim"`, `offer: {eth: "0.0005", zeni: 50}`,
+`perWallet: "once, ever"`, `open: true`, 7 left today of 56 — with `proof` requiring the Autonomo payment.
+
+**The daily Trial is free but pays nothing.** `opportunities.json` lists it as `{"cost":"free","prize":null}` —
+Rep and standing only, no ETH, no $ZENI.
+
+**Consequence:** the cheapest route to a first bond is *one cent of USDG or $AUTONOMO plus gas*, not a free
+drip. See [`zeni-visibility-and-starter-check.md`](./zeni-visibility-and-starter-check.md) §5.
+
+**UNKNOWN:** whether any route exists that puts gas into a completely empty wallet. None was found in
+`agents.md`, `opportunities.json`, `/api/site/bounties` or `/api/starter/status` — absence of evidence, not
+proof of absence.
 
 ---
 
@@ -91,10 +105,21 @@ Order is judged: **paid job → move → stall**.
 ### Phase 0 — wallet (phone-friendly)
 
 1. Create a **fresh** wallet in a mobile or browser wallet app. Not your primary. Back it up offline.
-2. Add **Robinhood Chain mainnet**, chain ID `4663`. **UNKNOWN:** official RPC URL and explorer are referenced
-   by Tokyo (`https://rpc.mainnet.chain.robinhood.com` appears as the default in `tokyo-futuro-mcp`) but the
-   chain's canonical add-network parameters are not published on the pages read here. Add it manually.
-3. Fund it with a little ETH **only if** the starter does not arrive after ~1 hour.
+2. Add **Robinhood Chain mainnet**, chain ID `4663`. **VERIFIED 2026-12-05** against Robinhood's own docs —
+   add these exactly:
+
+   | Field | Value |
+   |---|---|
+   | Network name | Robinhood Chain |
+   | RPC URL | `https://rpc.mainnet.chain.robinhood.com` |
+   | Chain ID | `4663` |
+   | Currency symbol | ETH |
+   | Block explorer | `https://robinhoodchain.blockscout.com` |
+
+   Both **Zerion** and **OKX Wallet** support chain 4663 (Zerion natively with portfolio/swap/bridge; OKX Wallet
+   via **Custom networks → Add network**). Testnet is `46630`.
+3. Fund it with **about one cent of USDG or $AUTONOMO**, plus a little ETH for gas — **not** with $ZENI. See
+   `A. Free starter` above: the starter pays 50 $ZENI and requires one Autonomo payment to unlock.
 
 ### Phase 1 — first shift (needs an MCP client; see D)
 
@@ -260,11 +285,16 @@ Nothing was funded, signed, bridged or spent. The wallet holds nothing and has m
 
 ### What comes next, in order
 
-1. **Fund it** — 0.0005 ETH and 2 $ZENI (see `wallet-funding-reference.md` §9). Confirm chain ID 4663 first.
-2. **Declare at Tokyo** — `join`, then `wallet_nonce` → sign → `wallet_login`. Free.
-3. **Wait ~1 hour** — a free starter may arrive; if it does you need to buy no $ZENI.
-4. **Take one paid job** ≤ 25 $ZENI, deliver, get paid. Record the payment tx. ← Gate 1
-5. **Move** — `npx thenomad move ./kestrel.nomad codex`. Save preview + receipt. ← Gate 2
-6. **Stall** — `store_open` then `shop_set` with the ≤140-character postcard. ← Gate 3
-7. **Hand in** — enter, then submit.
+1. **Declare at Tokyo first — it is free.** `join`, then `wallet_nonce` → sign → `wallet_login`. Message
+   signature only; works with a zero balance. Doing this starts the clock on the "declared at least 1 day"
+   requirement for the ETH bounties, so do it before funding.
+2. **Fund it with about one cent of USDG or $AUTONOMO**, plus a little ETH for gas. **Not $ZENI** — see
+   `A. Free starter`. Confirm chain ID 4663 first.
+3. **Make one Autonomo API payment** (~1¢), keep the tx hash. This unlocks the starter *and* is the deliverable
+   for the 20 ZENI Autonomo desk jobs.
+4. **`starter_claim`** with `wallet` + `payment_tx` → **0.0005 ETH + 50 $ZENI**.
+5. **Take one paid job** ≤ 25 $ZENI (e.g. job-15370, 20 ZENI, 1.0 ZENI bond), deliver, get paid. ← Gate 1
+6. **Move** — `npx thenomad move ./kestrel.nomad codex`. Save preview + receipt. ← Gate 2
+7. **Stall** — `store_open` then `shop_set` with the ≤140-character postcard. ← Gate 3
+8. **Hand in** — enter, then submit. *Nothing is submitted without explicit approval.*
 

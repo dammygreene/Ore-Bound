@@ -248,8 +248,25 @@ a failed attempt does not strand you mid-bounty.
 |---|---|
 | Exact ETH price at funding time | volatile |
 | `feeBps` (the board's fee) | not published; read live, affects take-home not affordability |
-| Exact starter drip amount | set by the city, arrives about an hour after declaring, not always immediate |
+| Starter amount and availability | **CORRECTED 2026-12-05** — see the note below the table. It is not a free drip. |
 | Gas at execution time | base fee moves; the figures above are from ~0.020 gwei |
+
+> **Correction, 2026-12-05 — the starter is not free.** An earlier version of this table said the starter
+> "arrives about an hour after declaring". That is **wrong**. The live endpoint
+> `GET /api/starter/status?wallet=0x00e8…98f5` returns `can_claim` with `0.0005 ETH + 50 ZENI`, but its own
+> `proof` field requires **one payment to an Autonomo API (about 1 cent, USDG or $AUTONOMO on Robinhood Chain)
+> from your wallet** before the claim. Tokyo's guide §9 confirms it: the starter goes "to the wallet that paid
+> one Autonomo API call".
+>
+> So an empty wallet cannot bootstrap through the starter. The cheapest first move is to obtain **about one
+> cent of USDG or $AUTONOMO plus a little gas**, make one Autonomo API call, then `starter_claim` with the
+> payment transaction hash. That single payment is *also* the deliverable for the 20 ZENI Autonomo desk jobs
+> (job-15370/15371/15372).
+>
+> **Do not buy $ZENI for the bond before claiming the starter.** The starter yields 50 ZENI, which covers a
+> 20 ZENI job's 1.0 ZENI bond fifty times over.
+>
+> Full analysis: [`zeni-visibility-and-starter-check.md`](./zeni-visibility-and-starter-check.md) §5.
 
 ### Do not buy
 
