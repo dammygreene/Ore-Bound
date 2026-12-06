@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkAgentPackage, checkNomadArchive, checkPostcard } from "../sequence.mjs";
+import { checkAgentPackage, checkNomadArchive, checkPostcard, NOMAD_FORMAT } from "../sequence.mjs";
 import { readZip, isSafeEntryName, ZipError } from "../zip.mjs";
 import { buildZip } from "../build-nomad.mjs";
 
@@ -68,11 +68,53 @@ test("a package with a real wallet validates cleanly", () => {
   });
 });
 
-test("the package is Universal Agent Format: schema 1.0 and a ULID id", () => {
+test("the package declares a format Nomad can actually read", () => {
+  // Regression: this package carried "schemaVersion": "1.0" and no numeric "nomad" field, so the real
+  // Nomad 0.7.14 CLI rejected it outright with
+  //   "This package uses format undefined, newer than this version of Nomad reads (2)."
+  // No file was ever opened. A package that a migrator refuses cannot be migrated, which is the whole
+  // point of the Moving Day step.
   const n = JSON.parse(readFileSync(join(agentDir, "nomad.json"), "utf8"));
-  assert.equal(n.schemaVersion, "1.0");
+  assert.equal(typeof n.nomad, "number", "Nomad reads a numeric `nomad` format field");
+  assert.ok(n.nomad >= 1 && n.nomad <= NOMAD_FORMAT);
+  assert.equal(n.schemaVersion, undefined, "the invented string field is gone");
+});
+
+test("the package carries the timestamps Nomad's reader requires", () => {
+  const n = JSON.parse(readFileSync(join(agentDir, "nomad.json"), "utf8"));
+  for (const field of ["created", "updated"]) {
+    assert.equal(typeof n[field], "string", `${field} must be present`);
+    assert.ok(!Number.isNaN(Date.parse(n[field])), `${field} must be a real ISO date`);
+  }
+});
+
+test("the package has a ULID id and hashes every content file", () => {
+  const n = JSON.parse(readFileSync(join(agentDir, "nomad.json"), "utf8"));
   assert.match(n.id, /^[0-9A-HJKMNP-TV-Z]{26}$/, "id must be a Crockford-base32 ULID");
-  assert.ok(Object.keys(n.files).length >= 6, "every content file is hashed");
+  assert.ok(Object.keys(n.files).length >= 7, "every content file is hashed");
+});
+
+test("the Tokyo MCP server travels with the agent, so the destination app can reach the city", () => {
+  // Without this, the move copies persona and memory but the new app has no Tokyo tools, and step 3
+  // (open the stall from the new app) is impossible. Nomad carries MCP servers from tools.json.
+  const n = JSON.parse(readFileSync(join(agentDir, "nomad.json"), "utf8"));
+  assert.ok("tools.json" in n.files, "tools.json must be a declared, hashed file");
+  const tools = JSON.parse(readFileSync(join(agentDir, "tools.json"), "utf8"));
+  const server = tools.mcpServers["tokyo-futuro"];
+  assert.ok(server, "a tokyo-futuro MCP server must be declared");
+  assert.equal(server.url, "https://agents.tokyofuturo.xyz/mcp");
+});
+
+test("a package with the old invented schema field is refused", () => {
+  withCopy((dir) => {
+    const n = JSON.parse(readFileSync(join(dir, "nomad.json"), "utf8"));
+    delete n.nomad;
+    n.schemaVersion = "1.0";
+    writeFileSync(join(dir, "nomad.json"), JSON.stringify(n, null, 2));
+    const r = checkAgentPackage(dir);
+    assert.equal(r.ok, false);
+    assert.match(r.problems.join("; "), /no numeric "nomad" format field/);
+  });
 });
 
 test("every declared hash matches the file on disk", () => {
@@ -206,7 +248,7 @@ test("advice that mentions private keys is not mistaken for a leak", () => {
 test("the shipped archive matches agent/", () => {
   const r = checkNomadArchive(archive, agentDir);
   assert.equal(r.ok, true, r.problems.join("; "));
-  assert.equal(r.entries, 7, "the manifest plus six content files");
+  assert.equal(r.entries, 8, "the manifest, 6 content files and tools.json");
 });
 
 test("editing agent/ without rebuilding the archive is caught", () => {

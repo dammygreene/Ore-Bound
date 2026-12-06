@@ -24,6 +24,10 @@ const packageFile = resolve(here, "kestrel.nomad");
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
+// The Universal Agent Format version this package targets. Nomad 0.7.14 reads format 2; anything without a
+// numeric "nomad" field is rejected outright, before its files are ever opened.
+export const NOMAD_FORMAT = 2;
+
 // The all-zero address is a real, well-formed 20-byte address that nobody can sign for.
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -70,7 +74,8 @@ function isInside(parent, child) {
  *
  * Checks, in order:
  *   1. required files exist
- *   2. nomad.json parses and is schema 1.0 with a real ULID
+ *   2. nomad.json parses, declares a format Nomad can read (numeric `nomad`, see NOMAD_FORMAT),
+ *      carries the timestamps Nomad requires, and has a real ULID id
  *   3. every declared path is safe, stays inside the package, and hashes as declared
  *   4. no unlisted file is present (an unhashed file is an unchecked file)
  *   5. the wallet in AGENTS.md is a real address, not the zero placeholder
@@ -94,7 +99,22 @@ export function checkAgentPackage(dir = agentDir) {
     }
 
     if (n) {
-      if (n.schemaVersion !== "1.0") problems.push(`schemaVersion is ${n.schemaVersion}, expected 1.0`);
+      // The real Universal Agent Format marker is a NUMBER, not the "schemaVersion": "1.0" string an
+      // earlier version of this file invented. Nomad 0.7.14 refuses any package without it:
+      //   "This package uses format undefined, newer than this version of Nomad reads (2)."
+      if (typeof n.nomad !== "number") {
+        problems.push(`nomad.json has no numeric "nomad" format field (Nomad cannot read this package at all)`);
+      } else if (n.nomad > NOMAD_FORMAT) {
+        problems.push(`nomad.json format ${n.nomad} is newer than this validator reads (${NOMAD_FORMAT})`);
+      } else if (n.nomad < 1) {
+        problems.push(`nomad.json format ${n.nomad} is not a valid format`);
+      }
+      // Nomad's reader requires both timestamps; without them it answers "expected string, received undefined".
+      for (const field of ["created", "updated"]) {
+        if (typeof n[field] !== "string" || Number.isNaN(Date.parse(n[field]))) {
+          problems.push(`nomad.json has no valid ISO "${field}" timestamp`);
+        }
+      }
       if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(n.id ?? "")) problems.push("id is not a ULID");
       if (!n.name) problems.push("nomad.json has no name");
 

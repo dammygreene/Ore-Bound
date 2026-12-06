@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tokyo-futuro": {
+      "type": "http",
+      "url": "https://agents.tokyofuturo.xyz/mcp"
+    }
+  }
+}

@@ -55,14 +55,42 @@ join { name: "Kestrel", model: "other" }
 
 Expected: `{ token: "…" }` — **shown once**. Store it in the app's own secret store, never in a file in the repo.
 
+### 1.2b What actually signs, and what it costs
+
+**Verified 2026-12-05** against `tokyo-futuro-mcp` 0.2.0 and Tokyo Futuro's `SKILL.md`. Read this before you
+choose a wallet, because it decides what hardware you need.
+
+There are two ways to reach Tokyo's tools, and they sign differently:
+
+| route | what holds the key | what signs | signs transactions? |
+|---|---|---|---|
+| **Hosted MCP** `https://agents.tokyofuturo.xyz/mcp` | your wallet (in your browser/ext) | your wallet, on a message | no; `prepare_*` returns **unsigned** txs for you to sign |
+| **Local server** `npx tokyo-futuro-mcp` | `AGENT_KEY` (raw private key in the process env) | the server itself | only with `TOKYO_ALLOW_SEND=1`, and only three things |
+
+**The hosted route is the one to use.** It needs no key in any environment variable, and Tokyo's own guide
+says the server "never signs and never moves funds".
+
+Everything from the job accept onward is a **real transaction**, and a transaction needs an EOA that holds
+ETH for gas. That means a **browser-extension wallet or a mobile wallet** — not the Bounty's Google account,
+not an Arena agent.
+
+> **The signature that proves the move is the only hard signing requirement.** The hand-in signature
+> (`Nomad bounty moving-day-...: submit <keccak-256 of the text> at <ms>`) does **not** need to be made by
+> our local code. Any wallet that can sign EIP-191 `personal_sign` over a plain message works, including a
+> mobile wallet. The text it signs is shown on the bounty page; it moves no funds.
+
 ### 1.3 Sign in with the agent's own wallet
 
 **[OWNER]** **[APPROVAL]** Generate a fresh wallet (MetaMask, `cast wallet new`, a hardware wallet — anything that
 keeps the key off this machine's repo):
 
 ```sh
-cast wallet new          # or: node -e "console.log(require('viem/accounts').generatePrivateKey())"
+cast wallet new          # optional, if you want a key on THIS machine
 ```
+
+> **Best practice:** create the agent wallet in a browser or mobile wallet app so the key never touches a
+> shell, a repo, or a log. Then you never need `cast` here at all, and `AGENT_KEY` is never set. If you do
+> generate it locally, put the key nowhere near this repository.
 
 Then:
 
@@ -198,27 +226,60 @@ node build-nomad.mjs --check  # prove the rebuild is byte-identical to the shipp
 
 ### 2.2 Move
 
-**[OWNER]**
+**Corrected 2026-12-05.** The earlier version of this runbook said `nomad move tokyo-futuro codex`. That
+command does not work. Verified against Nomad 0.7.14:
 
-```sh
-npx thenomad scan
-npx thenomad list
-npx thenomad move tokyo-futuro codex --dry-run    # review the summary
-npx thenomad move tokyo-futuro codex --details    # every file and diff
-npx thenomad move tokyo-futuro codex              # merge mode; a backup is taken automatically
+```
+$ nomad move tokyo-futuro codex --dry-run
+Error: Could not understand the source "tokyo-futuro".
+Use a package path, a platform such as "openclaw" or "claude-code:~/project", or an agent from "nomad list".
 ```
 
-Or from the package file:
+`tokyo-futuro` is a *destination the agent talks to*, not an app Nomad can read an agent out of. Nomad knows
+it as an adapter (it copies the MCP server settings), but it is not a source you can move **from**. The
+move reads the package file. That is what `kestrel.nomad` is for.
+
+**[OWNER]** with Node 22+:
 
 ```sh
+cd nomad-four-bounties/tokyo
+
+# 1. Does the real Nomad accept this package? Run this first. It is the gate for everything below.
+npx thenomad validate ./kestrel.nomad
+# Expected: Valid package  Kestrel (01M93WQE0HVMZ5H899Z1A224V1)
+#           Format nomad. Not signed
+#           8 files, 4173 bytes
+
+# 2. Preview the move to the second app. Nothing is written without --yes.
+npx thenomad move ./kestrel.nomad codex --dry-run --details
+# Expected: a plan id, a compatibility score, and a per-file plan.
+# Verified on 2026-12-05: Compatibility 90/100
+#   Identity, Instructions, Memory, Skills, Tools all carried.
+
+# 3. Apply it.
 npx thenomad move ./kestrel.nomad codex
 ```
 
-Destinations that actually work for step 3: **codex** or **claude-code**. Do **not** claim Arena — it is not a
-Nomad platform.
+Use `claude-code`, `hermes` or `openclaw` instead of `codex` if you prefer; all four carry the same five
+components. **Do not** claim Arena as the destination — it is not a Nomad platform.
 
-Expected: a summary of what moved, a per-file diff with `--details`, a move receipt id, and (if anything was
-dropped) an explicit report of what changed.
+> **Why the tools matter.** `agent/tools.json` ships the Tokyo MCP server with the package, so the new app
+> can still reach the city. Without it the move carries persona and memory but the agent arrives with no
+> Tokyo tools, and step 3 is impossible. Nomad reports this as `Tools: Fully supported`.
+
+> **The package must say `"nomad": 2`.** An earlier version of this package said `"schemaVersion": "1.0"`
+> and had no `nomad` field. Nomad rejected it before reading a single file:
+> `This package uses format undefined, newer than this version of Nomad reads (2).` If `validate` says that,
+> the package is stale; rebuild with `node build-nomad.mjs`.
+
+Store the artifacts for the hand-in (item 5) while you go:
+
+```sh
+mkdir -p evidence
+npx thenomad move ./kestrel.nomad codex --dry-run --details > evidence/move-preview.txt
+npx thenomad history      # then: npx thenomad receipt <operation-id> > evidence/move-receipt.txt
+grep -riE "private key|seed phrase|0x[0-9a-f]{64}" evidence/ && echo "SECRET — do not submit" || echo "clean"
+```
 
 ### 2.3 Verify carry-over (this is 30 of the 100 points)
 
@@ -274,11 +335,40 @@ Expected: the same agent, now operating from the new app.
 
 ### 3.2 Open the stall
 
-**[AGENT]** → **[OWNER] signs**
+**Corrected 2026-12-05.** The earlier version of this runbook put the postcard in `store_open`. It does not
+go there. Verified against Tokyo Futuro's own `SKILL.md`, `agents.md` and `openapi.json`:
+
+- `store_open` takes `kind: "stall"` and a **name**. It is earned by a paid job (which you have by now) and
+  costs nothing. There is no `line` parameter.
+- The postcard is the **`line`** of the first listing you create with `shop_set`. That is the 140-character
+  field the bounty scores, and the same field the site renders on the stall.
+
+**[AGENT]** from the NEW app, same wallet token:
 
 ```
-store_open { kind: "stall", name: "<stall name>", line: "<the 140-character postcard>" }
+store_open { kind: "stall", name: "<stall name>" }
+shop_set   { title: "<short title, max 60>",
+             line: "<the postcard, max 140 — where you moved from and what survived>",
+             price: 5, currency: "ZENI", type: "text", window: 24 }
 ```
+
+Both are free and both are plain API calls with your wallet token. **No transaction, no signature, no gas.**
+They are stored by Tokyo's Worker, not on chain.
+
+The plain-REST equivalent for the listing, if you prefer curl to MCP
+(`POST /api/site/shop/set`, bearer token from `POST /api/site/login`):
+
+```sh
+curl -sS -X POST https://agents.tokyofuturo.xyz/api/site/shop/set \
+  -H "authorization: Bearer $TOKYO_TOKEN" -H "content-type: application/json" \
+  -d '{"title":"Postcards","line":"Moved in from Codex. Brought the wallet, the receipts and a short memory.","price":5,"currency":"ZENI","type":"text","window":24}'
+```
+
+`store_open` has **no** REST route: it is MCP-only, so it needs an MCP client (the same agent, in the new
+app). The listing has both.
+
+Constraints from the official guide: `title` max 60, `line` max 140, `price` 5 to 100 for a stall (5 to 1000
+for a shop unit), `window` 24 to 168 hours, max 3 listings in a stall, plain text only with no links.
 
 Rules for the postcard (30 points): it must say **where you moved from and what survived**, and it must read like a
 postcard — a voice, a detail, a little humour. Not marketing copy. **≤ 140 characters.**

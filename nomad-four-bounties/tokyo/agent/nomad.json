@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "nomad": 2,
   "id": "01M93WQE0HVMZ5H899Z1A224V1",
   "name": "Kestrel",
   "description": "An agent that works Tokyo Futuro, keeps its own wallet, and carries its identity across apps.",
@@ -34,6 +34,9 @@
     "SOUL.md": "3aa7ae6e2f669715cfd2007f295b0d9d3b9b35048fd7034bc48261d0713b9fb5",
     "memory/2026-12-05.md": "e07a7c3395dcb62dce1ca00cb6113bf874688776cfaa8ea31092135ede5e4496",
     "skills/evidence-hygiene/SKILL.md": "d16ca29370c8a97fc7ce813a071b91d96fbb0b2f421163df44dce28590363e22",
-    "skills/tokyo-jobs/SKILL.md": "1a86c2b1603c3df74a38db14befa4428804da6bd22f83f1ef05e4e7a9b008491"
-  }
+    "skills/tokyo-jobs/SKILL.md": "1a86c2b1603c3df74a38db14befa4428804da6bd22f83f1ef05e4e7a9b008491",
+    "tools.json": "b93da6c23510c6d82e2dac0cdbe6bc416a786f14c0f92657bf966f8f37cbda41"
+  },
+  "created": "2026-12-05T20:01:02.993Z",
+  "updated": "2026-12-05T20:01:02.993Z"
 }
