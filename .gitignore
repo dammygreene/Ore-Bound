@@ -9,10 +9,3 @@ coverage/
 
 preview-build/
 ore-bound-standalone-preview.html
-
-# The private Venin archive: workspace-only, never committed, never pushed
-venin-private-submission.zip
-
-# workspace downloads: never commit
-workspace-full.zip
-workspace-public.zip

@@ -25,6 +25,23 @@ If that ever prints files, unstage them immediately:
 git reset nomad-four-bounties/venin-private
 ```
 
+## The mistake that made deliverables undownloadable (2026-12-06)
+
+After diagnosing that ignored files vanish from the workspace snapshot, I then gitignored the three downloadable
+archives "so they could not be committed". That is the same error twice: **an ignored file is an invisible file.**
+
+The correct rule, now enforced:
+
+| goal | WRONG tool | RIGHT tool |
+|---|---|---|
+| stop a file being committed to the public repo | `.gitignore` (it also hides the file from you) | the pre-commit guard (`reports/check-safe-to-commit.sh`) |
+| keep a file available for download | — | leave it **not ignored**; the snapshot then includes it |
+| keep a file out of the snapshot | `.gitignore` | only for things regenerable in one command |
+
+So: **`.gitignore` is for regenerable build output, never for deliverables, never for privacy.** Privacy here is
+enforced by the commit guard, which blocks `venin-private/`, `venin-private-submission.zip`, `workspace-full.zip`,
+`workspace-public.zip` and `EVIDENCE.local` from ever being staged.
+
 ## What is where
 
 | path | contents |

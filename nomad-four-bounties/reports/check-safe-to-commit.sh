@@ -11,7 +11,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"   # /home/user/Ore-Bound
-FORBIDDEN='venin-private|venin-private-submission\.zip|EVIDENCE\.local'
+FORBIDDEN='workspace-full\.zip|workspace-public\.zip|venin-private|venin-private-submission\.zip|EVIDENCE\.local'
 
 if [ "${1:-}" = "--hook" ]; then
   HOOK="$ROOT/.git/hooks/pre-commit"
@@ -19,7 +19,7 @@ if [ "${1:-}" = "--hook" ]; then
   cat > "$HOOK" <<'HOOKEOF'
 #!/usr/bin/env bash
 # Installed by nomad-four-bounties/reports/check-safe-to-commit.sh --hook
-staged=$(git diff --cached --name-only | grep -E 'venin-private|venin-private-submission\.zip|EVIDENCE\.local' || true)
+staged=$(git diff --cached --name-only | grep -E 'workspace-full\.zip|workspace-public\.zip|venin-private|venin-private-submission\.zip|EVIDENCE\.local' || true)
 if [ -n "$staged" ]; then
   echo "BLOCKED: private Venin material staged for a PUBLIC repo:" >&2
   echo "$staged" >&2
