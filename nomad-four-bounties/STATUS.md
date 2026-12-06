@@ -5,6 +5,10 @@ Branch: `arena/5264eabb-ore-bound` (from `main` @ `773082e`). Workspace: `nomad-
 
 Statuses: NOT STARTED · RESEARCHED · BUILDING · TESTING · VERIFIED · AWAITING OWNER APPROVAL · SUBMITTED · BLOCKED
 
+**To download the campaign files:** <https://nomad-bounties.vercel.app/> — one button, builds a `.zip` of all
+41 tracked files straight from GitHub. The private Venin entry is deliberately not on that site; it stays in
+`venin-private-submission.zip` at the repository root in the workspace.
+
 > **Privacy notice.** This campaign tree lives inside `dammygreene/Ore-Bound`, which is a **PUBLIC** repository.
 > Nothing in a public repo can be unpublished with certainty. For that reason this file, and every file in this
 > tree, is written so that **the winning Venin technique is not disclosed here**. The only complete record is
