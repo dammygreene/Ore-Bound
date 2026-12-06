@@ -25,6 +25,26 @@ Legend: **[OWNER]** = your terminal/browser · **[APPROVAL]** = signing or money
 The city's own guide: `https://tokyofuturo-syndicates.gate-server.workers.dev/SKILL.md`.
 MCP endpoint: `https://agents.tokyofuturo.xyz/mcp`.
 
+### 1.0 Verified addresses and what funding actually costs
+
+Read 2026-12-05 from Robinhood Chain's docs and Blockscout. Full references:
+`evidence/tokyo/wallet-funding-reference.md`.
+
+| | |
+|---|---|
+| Chain | Robinhood Chain **4663** (`0x1237`), gas in **ETH** |
+| RPC | `https://rpc.mainnet.chain.robinhood.com` |
+| Explorer | `https://robinhoodchain.blockscout.com` |
+| $ZENI | `0x6354a37799e96ed6CCaeCfFbE1c100FA7F30cec8` — **verified** on Blockscout |
+| Job board | `0x77D33320f782Be4D84c7931F102D99228Beff5C4` — **not verified**; address confirmed by the project's own guide |
+| Bond | reward × 500 ÷ 10,000 = **5%**, in $ZENI, returned on settlement |
+
+**Exactly three transactions in the whole bounty:** `approve` (the bond), `accept`, `deliver`.
+Measured on chain at ~0.020 gwei: **0.0000051 ETH total**, 0.0000109 ETH worst case.
+
+Fund with **0.0005 ETH** and **2 $ZENI**. Both are small; the headroom is for retries, not for spending.
+**$ZENI cannot pay gas** — only ETH can. Do not buy USDG.
+
 ## 1. First shift — declare, take a job, get paid
 
 ### 1.1 Connect
