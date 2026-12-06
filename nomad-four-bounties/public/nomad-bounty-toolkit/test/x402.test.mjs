@@ -116,3 +116,56 @@ test("USDG units are 6 decimals", () => {
   assert.equal(fromUnits(250000n), "0.250000");
   assert.throws(() => toUnits("0.0000001"));
 });
+
+// Regression: the live Stoa /call endpoint returns x402.header as an OBJECT, not a string.
+// Observed 2026-12-06 on GET https://stoadex.com/api/v1/services/ed1bd215/call :
+//   "header": { "X-Stoa-Pay": "stoa3009:ed1bd215:77b15de225c6a5be:131246156:" }
+// Before the fix the object was ignored and the hardcoded fallback silently replaced the
+// seller's own template.
+test("accepts the live object shape of x402.header and honours the seller's template", () => {
+  const body = good();
+  delete body.x402.header;
+  body.x402.header = { "X-Stoa-Pay": "stoa3009:<service id>:<payment id>:<block>:<payer address>" };
+  const r = parseRequirement(body);
+  assert.equal(r.headerTemplate, "stoa3009:<service id>:<payment id>:<block>:<payer address>");
+  assert.equal(
+    buildStoaPayHeader({ requirement: r, serviceId: "svc-1", paymentId: "pay-9", blockNumber: 42, payer: PAYTO }),
+    `stoa3009:svc-1:pay-9:42:${PAYTO}`,
+  );
+});
+
+test("a non-string, non-object x402.header falls back instead of throwing", () => {
+  const body = good();
+  body.x402.header = 12345;
+  const r = parseRequirement(body);
+  assert.equal(r.headerTemplate, null);
+  assert.equal(
+    buildStoaPayHeader({ requirement: r, serviceId: "s", paymentId: "p", blockNumber: 7, payer: PAYTO }),
+    `stoa3009:s:p:7:${PAYTO}`,
+  );
+});
+
+// Regression: the live endpoint sends a template that is already expanded except for the payer,
+// e.g. "stoa3009:ed1bd215:77b15de225c6a5be:131246156:" (trailing colon). Substituting placeholders
+// alone left the payer blank, so the X-Stoa-Pay header would not identify the payer at all.
+test("appends the payer when the live template is pre-expanded with a blank payer field", () => {
+  const body = good();
+  delete body.x402.header;
+  body.x402.header = { "X-Stoa-Pay": "stoa3009:ed1bd215:77b15de225c6a5be:131246156:" };
+  const r = parseRequirement(body);
+  assert.equal(
+    buildStoaPayHeader({ requirement: r, serviceId: "ed1bd215", paymentId: "77b15de225c6a5be", blockNumber: 131246156, payer: PAYTO }),
+    `stoa3009:ed1bd215:77b15de225c6a5be:131246156:${PAYTO}`,
+  );
+});
+
+test("does not double-append when the live template already carries the payer", () => {
+  const body = good();
+  delete body.x402.header;
+  body.x402.header = { "X-Stoa-Pay": "stoa3009:svc-1:pay-9:42:0x8f3a5c21d9e04b7a6c1f2e3d4b5a69788c7d6e5f" };
+  const r = parseRequirement(body);
+  assert.equal(
+    buildStoaPayHeader({ requirement: r, serviceId: "svc-1", paymentId: "pay-9", blockNumber: 42, payer: PAYTO }),
+    "stoa3009:svc-1:pay-9:42:0x8f3a5c21d9e04b7a6c1f2e3d4b5a69788c7d6e5f",
+  );
+});

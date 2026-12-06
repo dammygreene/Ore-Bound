@@ -87,9 +87,25 @@ export function parseRequirement(body, { expectedChainId = 4663, expectedAsset =
       validBefore: message.validBefore != null ? String(message.validBefore) : null,
       nonce: message.nonce ?? nonce,
     },
-    headerTemplate: raw.header ?? body.header ?? null,
+    headerTemplate: normaliseHeaderTemplate(raw.header ?? body.header),
     raw,
   };
+}
+
+/**
+ * Stoa returns `x402.header` in two shapes:
+ *   - a string:            "stoa3009:<service id>:<payment id>:<block>:<payer address>"
+ *   - an object:           { "X-Stoa-Pay": "stoa3009:ed1bd215:77b15de225c6a5be:131246156:" }
+ * The object form was observed on the live /call endpoint. Take the template out of either, so a
+ * seller's own header format is always honoured instead of falling back to our hardcoded guess.
+ */
+function normaliseHeaderTemplate(header) {
+  if (typeof header === "string") return header;
+  if (header && typeof header === "object") {
+    const v = header["X-Stoa-Pay"] ?? header["x-stoa-pay"] ?? Object.values(header)[0];
+    if (typeof v === "string") return v;
+  }
+  return null;
 }
 
 /**
@@ -104,6 +120,15 @@ export function buildStoaPayHeader({ requirement, serviceId, paymentId, blockNum
   for (const [k, v] of Object.entries(raw)) parts[norm(k)] = String(v);
   const template = requirement?.headerTemplate;
   if (typeof template === "string" && template.includes("stoa3009:")) {
+    // Two template styles exist:
+    //   a) placeholders to fill:  "stoa3009:<service id>:...:<payer address>"
+    //   b) already-expanded with the payer left blank, as the live endpoint sends:
+    //      "stoa3009:ed1bd215:77b15de225c6a5be:131246156:"   <- trailing colon, no payer
+    // (b) must still end up carrying the payer, so append it when the field is present but empty.
+    const hasPlaceholders = /\{(\w+)\}|<([^>]+)>/.test(template);
+    if (!hasPlaceholders && template.endsWith(":") && payer) {
+      return `${template}${payer}`;
+    }
     return template.replace(/\{(\w+)\}|<([^>]+)>/g, (m, a, b) => {
       const key = (a ?? b).trim();
       const val = parts[norm(key)] ?? parts[norm(key.split(/\s+/)[0])];
