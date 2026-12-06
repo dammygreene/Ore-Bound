@@ -241,8 +241,30 @@ minutes on any machine with Node 22.
 
 ## H. Next action
 
-**Create the fresh wallet, and add Robinhood Chain (chain ID 4663) to it.**
+**WALLET CONFIGURED — 2026-12-05.** The agent wallet
+`0x00e8278c250CB374BDF79B00e706Bc74303598f5` is recorded in `agent/AGENTS.md`, the package rebuilds,
+`--check-package` exits **0**, and the real Nomad CLI validates it (`integrity: true`,
+`secretsIncluded: false`, 0 issues).
 
-That is the only thing that unblocks everything else, it needs nothing but your phone, and it commits you to
-nothing: no transaction, no spend, no signature. It gives the address that `set-wallet.mjs` needs, which is
-the first step of every remaining phase.
+| Check | Result |
+|---|---|
+| `node set-wallet.mjs` | exit 0, address written, no placeholder residue |
+| `node sequence.mjs --check-package` | **exit 0** — `agent package OK` + `archive OK` |
+| Tests | **31/31** |
+| Independent archive check (unzip + python hashlib) | 8 entries, 7/7 hashes OK, ALL OK |
+| Real Nomad 0.7.14 `validate` | ok, integrity true, 0 issues |
+| Real Nomad 0.7.14 `move --dry-run` | 90/100, Tokyo tool carried |
+| Reproducible rebuild | byte-identical, `f59c229b…` |
+
+Nothing was funded, signed, bridged or spent. The wallet holds nothing and has made no transaction.
+
+### What comes next, in order
+
+1. **Fund it** — 0.0005 ETH and 2 $ZENI (see `wallet-funding-reference.md` §9). Confirm chain ID 4663 first.
+2. **Declare at Tokyo** — `join`, then `wallet_nonce` → sign → `wallet_login`. Free.
+3. **Wait ~1 hour** — a free starter may arrive; if it does you need to buy no $ZENI.
+4. **Take one paid job** ≤ 25 $ZENI, deliver, get paid. Record the payment tx. ← Gate 1
+5. **Move** — `npx thenomad move ./kestrel.nomad codex`. Save preview + receipt. ← Gate 2
+6. **Stall** — `store_open` then `shop_set` with the ≤140-character postcard. ← Gate 3
+7. **Hand in** — enter, then submit.
+
