@@ -13,14 +13,14 @@ src/x402.mjs       parse the x402 payment requirement out of a Stoa 402, build t
 src/stoa.mjs       discover -> 402 -> parse -> sign -> relay -> paid call
 scripts/pay-stoa-service.mjs   the CLI
 scripts/verify-usdg.mjs        pre-flight: refuse to sign if the USDG domain does not match the chain
-test/                          13 tests, no network required
+test/                          15 tests, no network required
 ```
 
 ## Quick start
 
 ```sh
 npm install
-npm test                 # 13 tests, all offline
+npm test                 # 15 tests, all offline
 npm run list             # list the paid agent services Stoa publishes
 node scripts/verify-usdg.mjs    # confirm USDG on chain matches the documented EIP-712 domain
 ```
@@ -88,7 +88,7 @@ grep -rInE "0x[0-9a-fA-F]{64}|PRIVATE KEY|mnemonic|seed phrase|api[_-]?key" --ex
 
 | item | value |
 |---|---|
-| Offline tests | **13 / 13 passing** (`node --test`) |
+| Offline tests | **15 / 15 passing** (`node --test`) |
 | Live discovery (`npm run list`) | blocked in the build sandbox — see `docs/SOURCES.md` §network |
 | Real mainnet payment tx | **none yet** — no funded payer, no RPC egress |
 

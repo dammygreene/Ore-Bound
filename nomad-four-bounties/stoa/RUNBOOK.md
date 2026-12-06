@@ -3,7 +3,7 @@
 **Goal:** buy one real Stoa agent service on Robinhood Chain, paying in USDG with an **EIP-3009 signature** so the
 payer needs no ETH for gas, and get the service's actual paid result back.
 
-The code is finished and tested (13/13 offline). What it needs from you: a machine with normal network access, a
+The code is finished and tested (15/15 offline). What it needs from you: a machine with normal network access, a
 funded payer wallet, and approval of one exact payment.
 
 Legend: **[OWNER]** = your terminal · **[APPROVAL]** = irreversible spend · **[AGENT]** = the tool does it.
@@ -50,7 +50,7 @@ with a signature in the tree.
 ```sh
 cd nomad-four-bounties/public/nomad-bounty-toolkit
 npm install
-npm test                                    # expected: # tests 13 / # pass 13 / # fail 0
+npm test                                    # expected: # tests 15 / # pass 15 / # fail 0
 node scripts/verify-usdg.mjs                # expected: five OK lines, then "USDG constants verified against chain."
 ```
 
