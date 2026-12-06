@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# RULES FOR THIS FILE (learned the hard way, 2026-12-06)
+#
+# This workspace is snapshotted by tracking ONLY files that git does not ignore,
+# plus a few always-excluded directories (node_modules, dist, build, ...).
+# Any path matched here is NOT saved between turns and is lost.
+#
+# So: never ignore anything we want to keep. Ignore only things that are
+#   (a) regenerable from a public source in one command, or
+#   (b) genuinely secret and therefore must not persist anyway.
+#
+# The Venin winning entry is NOT ignored: it is small, has no credentials in it,
+# and losing it is worse than its being in a private sandbox snapshot.
+# It is never pushed: nomad-four-bounties lives in a PUBLIC repo, so the rule is
+# "keep it in the workspace, never `git add` it", not "ignore it".
+# ---------------------------------------------------------------------------
+
+# Regenerable in one command from a public source (never author these here)
+node_modules/
+package-lock.json
+vendor-venin/
+vendor-stoa/
+security-tools/Claude-BugHunter/
+
+# Must never persist anywhere
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets*.json
+
+# Build output / OS noise
+dist/
+coverage/
+.DS_Store
