@@ -162,16 +162,39 @@ memory/         long entries
 skills/<name>/  SKILL.md + files
 ```
 
-`tokyo/kestrel.nomad` is the built ZIP. Validate it first:
+`tokyo/kestrel.nomad` is the built ZIP, and it must match `agent/` exactly. Both are checked:
 
 **[OWNER]**
 
 ```sh
 cd nomad-four-bounties/tokyo
-node sequence.mjs --check-agent      # validates schema, ULID, every file hash, wallet line, and scans for secrets
+
+# 1. record the agent's PUBLIC wallet address (never a key, never a seed phrase)
+node set-wallet.mjs 0x<agent wallet address>
+#    - refuses anything that looks like a private key or seed material
+#    - checks the EIP-55 checksum, so a typo is caught here and not in a submission
+#    - rewrites the hashes in nomad.json and rebuilds kestrel.nomad for you
+
+# 2. validate: schema, ULID, every hash, the wallet line, secret scan, and archive-vs-agent/ drift
+node sequence.mjs --check-package
 ```
 
-Expected: `agent package OK`.
+Expected: **exit 0** and
+
+```
+agent package OK: .../tokyo/agent
+archive OK: kestrel.nomad matches agent/ (7 entries)
+```
+
+If the wallet is still the zero placeholder, `--check-package` exits **1** on purpose. That is the checker
+telling you the package is not submittable yet, not a bug.
+
+Anything that edits `agent/` by hand needs step 2 run again, or the archive ships stale:
+
+```sh
+node build-nomad.mjs          # refresh hashes in nomad.json, then rebuild kestrel.nomad
+node build-nomad.mjs --check  # prove the rebuild is byte-identical to the shipped file
+```
 
 ### 2.2 Move
 
@@ -222,7 +245,8 @@ Also check the destination policy was not **widened** by the move. Nomad reports
 
 ```sh
 cd nomad-four-bounties/tokyo
-grep -rInE "PRIVATE KEY|mnemonic|seed phrase|Bearer |session" agent/ kestrel.nomad || echo "clean"
+node sequence.mjs --check-package    # secret scan runs across every file in the package, not a sample
+unzip -l kestrel.nomad               # confirm exactly 7 entries and no unexpected paths
 ```
 
 **Gate 2:** the move happened after the payment.
@@ -258,6 +282,16 @@ store_open { kind: "stall", name: "<stall name>", line: "<the 140-character post
 
 Rules for the postcard (30 points): it must say **where you moved from and what survived**, and it must read like a
 postcard — a voice, a detail, a little humour. Not marketing copy. **≤ 140 characters.**
+
+Check the line before you send it. This validates the scored rule, not just the length:
+
+```sh
+node -e 'import("./sequence.mjs").then(m=>console.log(m.checkPostcard(process.argv[1])))' \
+  "Moved in from Codex. Brought the wallet, four paid jobs and the receipts."
+# { ok: true, problems: [], length: 73 }
+```
+
+It refuses a line that is over 140 characters, contains a link, or never says what survived.
 
 Examples of the *shape* (write your own):
 

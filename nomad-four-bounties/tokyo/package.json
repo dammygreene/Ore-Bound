@@ -1,16 +1,32 @@
 {
-  "name": "tokyo",
+  "name": "tokyo-nomad-package",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Nomad Universal Agent Format package for the Tokyo Futuro 'Moving Day' bounty: ordered plan, package validator, archive verifier and reproducible package builder.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tokyo-plan": "./sequence.mjs",
+    "tokyo-build": "./build-nomad.mjs"
+  },
   "directories": {
     "test": "test"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/sequence.test.mjs",
+    "check": "node sequence.mjs --check-package",
+    "build": "node build-nomad.mjs",
+    "verify-reproducible": "node build-nomad.mjs --check",
+    "set-wallet": "node set-wallet.mjs"
   },
-  "keywords": [],
+  "keywords": [
+    "nomad",
+    "universal-agent-format",
+    "tokyo-futuro",
+    "agent-package"
+  ],
   "author": "",
   "license": "ISC",
-  "type": "module"
+  "engines": {
+    "node": ">=22"
+  }
 }
