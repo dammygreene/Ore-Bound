@@ -1,0 +1,115 @@
+{
+  "server": "upoch",
+  "tools": [
+    {
+      "name": "upoch_status",
+      "required": [],
+      "properties": []
+    },
+    {
+      "name": "upoch_checkpoint",
+      "required": [
+        "state"
+      ],
+      "properties": [
+        "state",
+        "note",
+        "kind",
+        "memory"
+      ]
+    },
+    {
+      "name": "upoch_record_action",
+      "required": [
+        "operationId",
+        "type",
+        "status"
+      ],
+      "properties": [
+        "operationId",
+        "type",
+        "status",
+        "transactionHash",
+        "input",
+        "result",
+        "pnl"
+      ]
+    },
+    {
+      "name": "upoch_check_action",
+      "required": [
+        "operationId",
+        "type"
+      ],
+      "properties": [
+        "operationId",
+        "type",
+        "spend",
+        "memo",
+        "state",
+        "trigger"
+      ]
+    },
+    {
+      "name": "upoch_send",
+      "required": [
+        "operationId",
+        "to",
+        "amount"
+      ],
+      "properties": [
+        "operationId",
+        "to",
+        "amount",
+        "token",
+        "memo",
+        "state",
+        "trigger"
+      ]
+    },
+    {
+      "name": "upoch_restore",
+      "required": [],
+      "properties": [
+        "sequence"
+      ]
+    },
+    {
+      "name": "upoch_rollback",
+      "required": [
+        "sequence",
+        "reason"
+      ],
+      "properties": [
+        "sequence",
+        "reason"
+      ]
+    },
+    {
+      "name": "upoch_history",
+      "required": [],
+      "properties": [
+        "limit"
+      ]
+    },
+    {
+      "name": "upoch_verify",
+      "required": [
+        "sequence"
+      ],
+      "properties": [
+        "sequence"
+      ]
+    },
+    {
+      "name": "upoch_complete",
+      "required": [
+        "state"
+      ],
+      "properties": [
+        "state",
+        "note"
+      ]
+    }
+  ]
+}

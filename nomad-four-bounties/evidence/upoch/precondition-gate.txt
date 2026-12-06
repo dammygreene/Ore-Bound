@@ -1,0 +1,7 @@
+
+=== 0 initialize ===
+MCP server up; keys never leave this machine.
+
+PRECONDITION NOT MET: status: Upoch is not set up in UPOCH_HOME. Run "upoch init" in a real terminal first.
+No receipt was written and no claim is made. This run proves nothing either way.
+exit=2
